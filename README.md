@@ -1,14 +1,15 @@
 <div align="center">
 
 <h1>SME HR Management System</h1>
-<p><em>A full-stack Human Resources platform built for Small & Medium Enterprises</em></p>
+<p><em>A production-grade, multi-tenant Human Resources & Shift Optimization platform built for Small & Medium Enterprises</em></p>
 
 [![Website](https://img.shields.io/website?url=https%3A%2F%2Fkobik.dev&label=kobik.dev&style=flat-square)](https://kobik.dev)
 [![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![React Native](https://img.shields.io/badge/React_Native-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://reactnative.dev)
 [![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL_15-316192?style=flat-square&logo=postgresql&logoColor=white)](https://postgresql.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL_15_RLS-316192?style=flat-square&logo=postgresql&logoColor=white)](https://postgresql.org)
 [![Redis](https://img.shields.io/badge/Redis_7-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io)
+[![OR-Tools](https://img.shields.io/badge/OR--Tools_CP--SAT-4285F4?style=flat-square&logo=google&logoColor=white)](https://developers.google.com/optimization)
 [![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docker.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://typescriptlang.org)
 
@@ -16,13 +17,13 @@
 
 # Kobik HR — SME HR Management System
 
-**Portfolio & live showcase:** [kobik.dev](https://kobik.dev)
+**Portfolio & live showcase:** [kobik.dev](https://kobik.dev) · **Free Turkish Labor Law tool:** [kobik.dev/araclar/yillik-izin-hesaplama](https://kobik.dev/araclar/yillik-izin-hesaplama)
 
-A full-stack Human Resources platform for **Small & Medium Enterprises (SMEs)**. One monorepo, three client applications, and a shared REST API—plus an OR-Tools scheduling worker for automated shift planning.
+A full-stack, multi-tenant Human Resources platform for **Small & Medium Enterprises (SMEs)**. One monorepo, three client/service applications, a shared REST + WebSocket API, and a dedicated **OR-Tools CP-SAT** scheduling worker for automated shift planning.
 
 ## Overview
 
-Managing people in a growing business should not require expensive enterprise software. Kobik HR gives owners, managers, and employees a unified toolkit on **mobile and web**, covering onboarding, scheduling, attendance, leave, feedback, and internal communications.
+Managing people in a growing business should not require expensive enterprise software. Kobik HR gives owners, managers, and employees a unified toolkit on **mobile and web**, covering onboarding, automated shift optimization, geofence-verified QR attendance, leave, shift swaps, performance goals, Turkish Labor Law / KVKK compliance, and realtime notifications.
 
 ## Screenshots
 
@@ -50,18 +51,44 @@ More context and live marketing demos: **[kobik.dev](https://kobik.dev)**
 
 | | |
 |---|---|
-| **API surface** | 120+ REST endpoints (auth, shifts, leave, QR attendance, scheduler, reports, …) |
-| **Clients** | React Native (Expo) mobile app · React web admin dashboard |
-| **Backend** | FastAPI · PostgreSQL · Redis · MinIO |
-| **Scheduling** | Dedicated OR-Tools worker service |
-| **Delivery** | Docker Compose · GitHub Actions CI/CD · EAS mobile builds |
+| **API surface** | 120+ REST endpoints + WebSocket realtime notifications + OpenAPI → TypeScript codegen |
+| **Clients** | React Native (Expo) mobile app · React 19 web admin dashboard |
+| **Backend** | FastAPI · SQLAlchemy 2 (`Mapped[]`) · PostgreSQL 15 (RLS) · Redis 7 · Silo (S3-compatible) |
+| **Scheduling** | Dedicated OR-Tools CP-SAT Celery worker service (department-partitioned) |
+| **Quality gates** | `mypy` 0 errors (271 files) · `ruff` · `import-linter` (3 contracts) · AST layer/tx gates |
+| **Test suite** | 590+ API unit + integration tests (>85% combined, `≥90%` on critical modules) · 74 dashboard · 410 mobile |
+| **Security & Ops** | Gitleaks · Bandit · Semgrep · Trivy (fs + images) · OWASP ZAP · k6 SLO gate · Prometheus/Grafana · OTLP/Jaeger |
 
-This README describes a **production-grade system** maintained in a private repository; this public repo is the portfolio showcase (architecture, design previews, and product narrative).
+This README describes a **production-grade system** maintained in a private repository; this public repo is the portfolio showcase (architecture, engineering quality gates, design previews, and sanitized code excerpts).
+
+## Engineering & quality gates (S+ bar)
+
+All architectural, security, performance, and coverage invariants are **enforced automatically in GitHub Actions CI**:
+
+- **Database-level multi-tenant isolation (PostgreSQL RLS):**
+  - Every tenant-scoped request sets `SET LOCAL app.current_tenant` with an `after_begin` SQLAlchemy session guard and a fail-closed sentinel UUID (`00000000-...`) when tenant context is absent.
+  - Separate database roles (`kobhr_app` for runtime under RLS, `kobhr_migration` for Alembic DDL) plus CI lint checks preventing accidental `get_db` usage instead of `get_tenant_db`.
+- **Strict layered architecture & transaction boundaries:**
+  - `import-linter` enforces 3 architectural contracts (services are HTTP-free; routers never import feature ORM models; scheduler router accesses data exclusively through services).
+  - AST architecture tests verify **0 direct DB calls** across all routers and **0 `commit()` calls** across all CRUD modules (single-commit boundary exclusively in service classes).
+- **Static typing & test coverage:**
+  - `mypy` passes with **0 errors** across 271 API source files and the scheduler service; `ruff` clean across the monorepo.
+  - Combined API coverage exceeds **85%**, with CI-enforced **≥ 90% coverage floors** on critical modules (`auth`, `tenant`, `qr`, `leaves`).
+  - Mobile app has **410 unit tests** and **0 non-test `any`** (`@typescript-eslint/no-explicit-any` enforced repo-wide).
+  - Automated **API Contract CI** verifies `packages/shared/openapi.json` and generated TypeScript types stay in lockstep with FastAPI schemas.
+- **Security hardening:**
+  - Web dashboard uses **`httpOnly` refresh cookies** + in-memory access tokens; WebSocket auth passes JWT via `Sec-WebSocket-Protocol` (never in URL query strings).
+  - Token revocation via `token_version`; rate limits enforced on all public endpoints (verified by a meta-test); STRIDE threat model documented.
+  - Security CI gates every PR with **Gitleaks**, **Bandit**, **Semgrep**, **Trivy** (filesystem + Docker images), and **OWASP ZAP baseline**.
+- **Observability, performance & resilience:**
+  - Structured JSON logs with end-to-end `request_id` propagation (including Celery scheduler tasks), Prometheus RED dashboards & alerts, optional OpenTelemetry + local Jaeger tracing, and `/health/live` vs `/health/ready` probe separation.
+  - **k6** load testing suite (100 companies / 5,000 users model) with a 30-second CI smoke SLO gate (`p95 < 250ms`, `p99 < 700ms`, error rate `< 0.1%`).
+  - Pure-ASGI admission control & security middlewares; documented zero-server backup/restore drill and expand/contract migration runbook; digest-pinned `pgsty/silo` S3 storage.
 
 ## Try it
 
-- **Today:** Request a walkthrough or demo via **[kobik.dev](https://kobik.dev)**.
-- **Planned:** One-click **guest demo** (read-only tenant with seeded data, daily reset, rate limits)—not available yet; no implementation in this repository.
+- **Today:** Explore the product walkthrough, interactive previews, and free Turkish Labor Law tools at **[kobik.dev](https://kobik.dev)**.
+- **Planned:** One-click **guest demo** (read-only tenant with seeded data, daily reset, rate limits).
 
 ## Builder's note
 
@@ -69,94 +96,75 @@ I built Kobik HR because growing SMEs often juggle spreadsheets, chat threads, a
 
 What challenged me most:
 
-- **Splitting concerns cleanly** — API, mobile, dashboard, and an OR-Tools scheduler as separate deployable units while sharing one domain model.
-- **QR attendance** — Short-lived, rotating session tokens in Redis so check-in stays simple for staff but hard to replay.
+- **Enforcing tenant isolation at the database layer** — PostgreSQL RLS with transaction-scoped `SET LOCAL`, role separation, and cross-tenant integration tests so a missing `WHERE company_id = ...` can never leak data.
+- **Splitting concerns cleanly** — API, mobile, dashboard, and an OR-Tools CP-SAT scheduler as separate deployable units while sharing one domain model and an OpenAPI-generated TypeScript contract.
+- **QR attendance with anti-spoofing** — Short-lived, rotating Redis session tokens paired with server-side geofence validation and mock-location rejection.
 - **RBAC in the mobile app** — Parallel navigation patterns for owners/managers vs employees (Feature-Slice Design), without duplicating business logic on the client.
 
-If you're reviewing this for hiring: the private codebase is where day-to-day delivery happens; this repo is the story, design previews, and architecture summary. Feedback welcome via [Issues](https://github.com/opanda01/sme-hr-management-showcase/issues/new/choose) (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+If you're reviewing this for hiring: the private codebase is where day-to-day delivery happens; this repo is the story, architecture summary, design previews, and sanitized code excerpts. Feedback welcome via [Issues](https://github.com/opanda01/sme-hr-management-showcase/issues/new/choose) (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Architecture
 
 ```
 monorepo/
 ├── apps/
-│   ├── api/          # FastAPI backend (Python)
-│   ├── mobile/       # React Native / Expo app (Kobik HR)
-│   ├── dashboard/    # React web admin panel
-│   └── scheduler/    # OR-Tools shift planning engine
-└── docs/             # Architecture & setup (private dev repo)
+│   ├── api/          # FastAPI backend (Python 3.11, SQLAlchemy 2, PostgreSQL RLS)
+│   ├── mobile/       # React Native / Expo app (FSD, TypeScript)
+│   ├── dashboard/    # React 19 / Vite 7 web admin panel
+│   └── scheduler/    # OR-Tools CP-SAT shift optimization Celery worker
+├── packages/
+│   └── shared/       # OpenAPI schema & generated TypeScript API contract
+├── loadtest/         # k6 scenarios, SLO thresholds & CI smoke test
+└── docs/             # ADRs (0001–0006), threat model, runbooks (private repo)
 ```
 
 | Layer | Technology |
 |-------|------------|
-| **Backend API** | FastAPI · SQLAlchemy 2 · PostgreSQL · Redis |
-| **Mobile** | React Native · Expo · Zustand · NativeWind |
-| **Web dashboard** | React 19 · Vite 7 · Tailwind CSS 4 · Zustand |
-| **Infrastructure** | Docker Compose · MinIO · GitHub Actions CI/CD · EAS |
+| **Backend API** | FastAPI · SQLAlchemy 2 (`Mapped[]`) · PostgreSQL 15 (RLS) · Redis 7 |
+| **Mobile** | React Native · Expo · Zustand · NativeWind · TypeScript |
+| **Web dashboard** | React 19 · Vite 7 · Tailwind CSS 4 · Zustand · Vitest |
+| **Scheduler** | Python · Google OR-Tools (CP-SAT) · Celery |
+| **Infrastructure** | Docker Compose · Caddy · Silo (S3) · Prometheus · Grafana · OTLP/Jaeger · GitHub Actions · EAS |
 
 ## Core features
 
 ### Authentication & access control
 
-- Role-based access: Owner / Manager / Employee
-- Company registration with superadmin approval
-- Dynamic invite codes for employee onboarding
-- JWT auth with email and SMS OTP verification
-- Password reset: email → OTP → new password
+- Role-based access: Superadmin / Owner / Manager / Employee
+- Company registration with superadmin approval & dynamic invite codes
+- JWT auth (`httpOnly` refresh cookie on web, SecureStore on mobile), `token_version` revocation
+- Email & SMS OTP verification, single-use password reset codes, per-account login throttling
 
-### Shift management
+### Shift management & automated scheduling
 
-- Create, bulk-create, update, and cancel shifts
-- Employee self-service schedule
-- Shift swap: employee → peer response → manager approval
+- Create, bulk-create, update, and cancel shifts with overlap & daily work-limit checks
+- **OR-Tools CP-SAT auto-scheduler**: shift templates, staff roles, employee preferences, draft review & row-locked approval
+- Shift swap workflow: employee → peer response → manager approval
 
-### Leave management
+### Leave management & Turkish Labor Law / KVKK compliance
 
-- Types: Annual / Sick / Personal / Unpaid
-- Request → approve/reject with manager notifications
-- Per-employee leave balance
-- Turkish public holiday support
+- Leave types (Annual / Sick / Personal / Unpaid) with file attachments and approval notifications
+- **Turkish Labor Law (4857)**: seniority & age-based minimum annual leave calculation, Turkish public holidays bootstrap, 11-hour daily work limit checks, overtime summary, SGK preview
+- **KVKK compliance**: versioned platform legal texts, explicit consent recording, employee data export, deletion request workflow & audit logs
 
-### QR attendance
+### QR & geofenced attendance
 
 - Manager starts a QR session (rotating token in Redis)
-- Employee scan via camera; check-in with cooldown
-- Live attendance summary for managers
+- Employee camera scan with server-side **geofence radius verification**, mock-location rejection, and cooldown
+- Live daily attendance summary, date-range reports, and automatic return from temporary department assignments on check-out
 
-### Announcements & feedback
+### Organization, performance & communications
 
-- Pinnable announcements, unread badges, read receipts
-- Anonymous or identified feedback; manager reply and archive
-
-### Extended capabilities
-
-- **Departments** and org structure
-- **Auto-scheduling** via OR-Tools (dedicated scheduler service)
-- **Notifications** (email/SMS/push) and realtime updates
-- **Documents & exports** (MinIO storage, CSV/PDF reporting)
-- **Legal & consent** flows for registration compliance
-
-### Mobile application
-
-- Feature-Slice Design (FSD)
-- Dual tab layouts for Owner/Manager vs Employee (RBAC)
-- Manager hub: management vs personal view
-- Theming (multiple themes, persisted state)
-- Forms: react-hook-form + zod; strict email validation client & server
-
-### Web dashboard
-
-- Company statistics and date-range attendance reports
-- Employee CRUD, bulk import, role assignment
-- Invitation management and workforce tooling
+- Departments, employee transfers, and expiring temporary department assignments
+- Performance management: numeric/milestone goals, progress tracking, review periods & evaluations
+- Pinnable announcements with attachments & read receipts; anonymous/identified feedback
+- Realtime WebSocket notifications + email/SMS/push dispatcher; S3-backed documents & CSV/PDF exports
 
 ## API
 
-The backend exposes **120+ REST endpoints** across domains including:
+The backend exposes **120+ REST endpoints** and WebSocket channels across:
 
-`auth` · `users` · `admin` · `companies` · `departments` · `employees` · `shifts` · `leaves` · `shift-swaps` · `qr` · `attendance` · `feedback` · `announcements` · `scheduler` · `dashboard` · `reports` · `notifications` · `files` · `legal`
-
-Interactive OpenAPI docs: `/docs` when the API runs locally (private development repository).
+`auth` · `users` · `admin` · `companies` · `departments` · `employees` · `shifts` · `leaves` · `shift-swaps` · `qr` · `attendance` · `performance` · `feedback` · `announcements` · `scheduler` · `dashboard` · `reports` · `notifications` · `files` · `legal`
 
 ## Code examples
 
@@ -167,25 +175,6 @@ Sanitized excerpts from the production monorepo (not runnable as-is): **[example
 - **Scheduler** — OR-Tools CP-SAT shift assignment core
 
 See [examples/README.md](examples/README.md) for context and production source paths.
-
-## Quality & delivery
-
-- GitHub Actions: lint, type-check, API unit/integration tests, Docker image builds
-- Staging and production deploy workflows; mobile builds via EAS
-- Jest + React Testing Library on mobile
-- Docker Compose for local PostgreSQL, Redis, and MinIO
-- `.env.example` pattern—no secrets in version control
-
-## Showcase roadmap
-
-Planned improvements documented here (not necessarily implemented in this repo yet):
-
-| Item | Status |
-|------|--------|
-| Embedded screenshots & design previews | Done (see above) |
-| `examples/` — sanitized code excerpts from the private monorepo | Done — [examples/](examples/) |
-| Guest demo tenant (one-click, seeded data) | Planned (see **Try it**) |
-| Short GIF walkthrough (e.g. QR or shift-swap) | Optional / later |
 
 ## Status
 
@@ -202,5 +191,5 @@ This showcase repository is provided for portfolio and demonstration purposes on
 Built by [kobik.dev](https://kobik.dev)
 
 <div align="center">
-<sub>FastAPI · React Native · React · PostgreSQL · Redis · MinIO · OR-Tools · Docker · Firebase</sub>
+<sub>FastAPI · React Native · React 19 · PostgreSQL RLS · Redis · Silo (S3) · OR-Tools · Docker · Prometheus · k6</sub>
 </div>

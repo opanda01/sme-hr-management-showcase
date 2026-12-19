@@ -4,6 +4,7 @@
 <p><em>A production-grade, multi-tenant Human Resources & Shift Optimization platform built for Small & Medium Enterprises</em></p>
 
 [![Website](https://img.shields.io/website?url=https%3A%2F%2Fkobik.dev&label=kobik.dev&style=flat-square)](https://kobik.dev)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-app.kobik.dev-10B981?style=flat-square)](https://app.kobik.dev/login)
 [![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![React Native](https://img.shields.io/badge/React_Native-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://reactnative.dev)
 [![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev)
@@ -17,7 +18,8 @@
 
 # Kobik HR — SME HR Management System
 
-**Portfolio & live showcase:** [kobik.dev](https://kobik.dev) · **Free Turkish Labor Law tool:** [kobik.dev/araclar/yillik-izin-hesaplama](https://kobik.dev/araclar/yillik-izin-hesaplama)
+**Live interactive demo:** [app.kobik.dev/login](https://app.kobik.dev/login) *(1-click **"Demo Hesabıyla İncele"** button — `demo@kobik.dev` / `Demo-PCKZfEo3iIUX`, resets nightly)*  
+**Marketing site:** [kobik.dev](https://kobik.dev) · **Free Turkish Labor Law tool:** [kobik.dev/araclar/yillik-izin-hesaplama](https://kobik.dev/araclar/yillik-izin-hesaplama)
 
 A full-stack, multi-tenant Human Resources platform for **Small & Medium Enterprises (SMEs)**. One monorepo, three client/service applications, a shared REST + WebSocket API, and a dedicated **OR-Tools CP-SAT** scheduling worker for automated shift planning.
 

@@ -29,23 +29,39 @@ Managing people in a growing business should not require expensive enterprise so
 
 ## Screenshots
 
-*Design previews* (Figma-derived mobile mockups and marketing web panel demos). The production apps may differ slightly in layout and copy.
+Captured from the running application with **fictional demo data** ("Defne Kafe"). The mobile screens were rendered through Expo's web build, so fonts and spacing can differ slightly from a physical device.
 
-### Mobile (design previews)
+**Clickable mock:** download the repository and open [`mock/index.html`](mock/index.html) in a browser.
 
-| Employee home | QR attendance | Leave request |
-|:---:|:---:|:---:|
-| ![Employee home — design preview](./assets/screenshots/mobile-employee-home.png) | ![QR attendance — design preview](./assets/screenshots/mobile-qr-attendance.png) | ![Leave request — design preview](./assets/screenshots/mobile-leave-request.png) |
+### Employee (mobile)
 
-| Manager dashboard | Approvals | Roster |
-|:---:|:---:|:---:|
-| ![Manager dashboard — design preview](./assets/screenshots/mobile-manager-dashboard.png) | ![Approvals — design preview](./assets/screenshots/mobile-approvals.png) | ![Staff roster — design preview](./assets/screenshots/mobile-roster.png) |
+| Today | My shifts | Shift swaps | Leave |
+|:---:|:---:|:---:|:---:|
+| <img src="./assets/mockups/employee-home.png" alt="Today" width="200"> | <img src="./assets/mockups/employee-shifts.png" alt="My shifts" width="200"> | <img src="./assets/mockups/employee-swaps.png" alt="Shift swaps" width="200"> | <img src="./assets/mockups/employee-leaves.png" alt="Leave" width="200"> |
 
-### Web admin (design previews)
+### Owner (mobile)
 
-| Panel overview | Shifts | Auto-scheduling |
-|:---:|:---:|:---:|
-| ![Web panel overview — design preview](./assets/screenshots/web-panel-overview.png) | ![Shifts — design preview](./assets/screenshots/web-shifts.png) | ![Auto-scheduling — design preview](./assets/screenshots/web-auto-scheduling.png) |
+| Overview | Approvals | Attendance | QR session |
+|:---:|:---:|:---:|:---:|
+| <img src="./assets/mockups/owner-home.png" alt="Overview" width="200"> | <img src="./assets/mockups/owner-approvals.png" alt="Approvals" width="200"> | <img src="./assets/mockups/owner-attendance.png" alt="Attendance" width="200"> | <img src="./assets/mockups/owner-qr.png" alt="QR session" width="200"> |
+
+### Web panel
+
+**Overview**
+
+<img src="./assets/mockups/web-overview.png" alt="Overview" width="900">
+
+**Shift calendar**
+
+<img src="./assets/mockups/web-shifts.png" alt="Shift calendar" width="900">
+
+**Auto-generated schedule draft**
+
+<img src="./assets/mockups/web-scheduler-draft.png" alt="Auto-generated schedule draft" width="900">
+
+**Leave management**
+
+<img src="./assets/mockups/web-leaves.png" alt="Leave management" width="900">
 
 More context and live marketing demos: **[kobik.dev](https://kobik.dev)**
 
@@ -53,15 +69,15 @@ More context and live marketing demos: **[kobik.dev](https://kobik.dev)**
 
 | | |
 |---|---|
-| **API surface** | 120+ REST endpoints + WebSocket realtime notifications + OpenAPI → TypeScript codegen |
+| **API surface** | 190+ REST operations + WebSocket realtime notifications + OpenAPI → TypeScript codegen |
 | **Clients** | React Native (Expo) mobile app · React 19 web admin dashboard |
 | **Backend** | FastAPI · SQLAlchemy 2 (`Mapped[]`) · PostgreSQL 15 (RLS) · Redis 7 · Silo (S3-compatible) |
 | **Scheduling** | Dedicated OR-Tools CP-SAT Celery worker service (department-partitioned) |
 | **Quality gates** | `mypy` 0 errors (271 files) · `ruff` · `import-linter` (3 contracts) · AST layer/tx gates |
-| **Test suite** | 590+ API unit + integration tests (>85% combined, `≥90%` on critical modules) · 74 dashboard · 410 mobile |
+| **Test suite** | 1,300+ API tests (>85% coverage, `≥90%` floors on critical modules) · 140+ scheduler · 80+ dashboard · 420+ mobile |
 | **Security & Ops** | Gitleaks · Bandit · Semgrep · Trivy (fs + images) · OWASP ZAP · k6 SLO gate · Prometheus/Grafana · OTLP/Jaeger |
 
-This README describes a **production-grade system** maintained in a private repository; this public repo is the portfolio showcase (architecture, engineering quality gates, design previews, and sanitized code excerpts).
+This README describes a **production-grade system** maintained in a private repository; this public repo is the portfolio showcase (architecture, engineering quality gates, screenshots, and sanitized code excerpts).
 
 ## Engineering & quality gates (S+ bar)
 
@@ -76,7 +92,7 @@ All architectural, security, performance, and coverage invariants are **enforced
 - **Static typing & test coverage:**
   - `mypy` passes with **0 errors** across 271 API source files and the scheduler service; `ruff` clean across the monorepo.
   - Combined API coverage exceeds **85%**, with CI-enforced **≥ 90% coverage floors** on critical modules (`auth`, `tenant`, `qr`, `leaves`).
-  - Mobile app has **410 unit tests** and **0 non-test `any`** (`@typescript-eslint/no-explicit-any` enforced repo-wide).
+  - Mobile app has **420+ unit tests** and **0 non-test `any`** (`@typescript-eslint/no-explicit-any` enforced repo-wide).
   - Automated **API Contract CI** verifies `packages/shared/openapi.json` and generated TypeScript types stay in lockstep with FastAPI schemas.
 - **Security hardening:**
   - Web dashboard uses **`httpOnly` refresh cookies** + in-memory access tokens; WebSocket auth passes JWT via `Sec-WebSocket-Protocol` (never in URL query strings).
@@ -89,8 +105,8 @@ All architectural, security, performance, and coverage invariants are **enforced
 
 ## Try it
 
-- **Today:** Explore the product walkthrough, interactive previews, and free Turkish Labor Law tools at **[kobik.dev](https://kobik.dev)**.
-- **Planned:** One-click **guest demo** (read-only tenant with seeded data, daily reset, rate limits).
+- **Live demo:** [app.kobik.dev/login](https://app.kobik.dev/login) with the one-click demo account button.
+- **Product walkthrough** and free Turkish Labor Law tools: **[kobik.dev](https://kobik.dev)**.
 
 ## Builder's note
 
@@ -103,7 +119,7 @@ What challenged me most:
 - **QR attendance with anti-spoofing** — Short-lived, rotating Redis session tokens paired with server-side geofence validation and mock-location rejection.
 - **RBAC in the mobile app** — Parallel navigation patterns for owners/managers vs employees (Feature-Slice Design), without duplicating business logic on the client.
 
-If you're reviewing this for hiring: the private codebase is where day-to-day delivery happens; this repo is the story, architecture summary, design previews, and sanitized code excerpts. Feedback welcome via [Issues](https://github.com/opanda01/sme-hr-management-showcase/issues/new/choose) (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+If you're reviewing this for hiring: the private codebase is where day-to-day delivery happens; this repo is the story, architecture summary, screenshots, and sanitized code excerpts. Feedback welcome via [Issues](https://github.com/opanda01/sme-hr-management-showcase/issues/new/choose) (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Architecture
 
@@ -128,6 +144,8 @@ monorepo/
 | **Scheduler** | Python · Google OR-Tools (CP-SAT) · Celery |
 | **Infrastructure** | Docker Compose · Caddy · Silo (S3) · Prometheus · Grafana · OTLP/Jaeger · GitHub Actions · EAS |
 
+See [docs/architecture.md](docs/architecture.md) for request flow, tenant isolation, scheduling and QR check-in diagrams.
+
 ## Core features
 
 ### Authentication & access control
@@ -135,7 +153,7 @@ monorepo/
 - Role-based access: Superadmin / Owner / Manager / Employee
 - Company registration with superadmin approval & dynamic invite codes
 - JWT auth (`httpOnly` refresh cookie on web, SecureStore on mobile), `token_version` revocation
-- Email & SMS OTP verification, single-use password reset codes, per-account login throttling
+- Email verification, single-use password reset codes, per-account login throttling
 
 ### Shift management & automated scheduling
 
@@ -152,7 +170,7 @@ monorepo/
 ### QR & geofenced attendance
 
 - Manager starts a QR session (rotating token in Redis)
-- Employee camera scan with server-side **geofence radius verification**, mock-location rejection, and cooldown
+- Employee camera scan at check-in with server-side **geofence radius verification**, mock-location rejection, and cooldown
 - Live daily attendance summary, date-range reports, and automatic return from temporary department assignments on check-out
 
 ### Organization, performance & communications
@@ -164,7 +182,7 @@ monorepo/
 
 ## API
 
-The backend exposes **120+ REST endpoints** and WebSocket channels across:
+The backend exposes **190+ REST operations** and WebSocket channels across:
 
 `auth` · `users` · `admin` · `companies` · `departments` · `employees` · `shifts` · `leaves` · `shift-swaps` · `qr` · `attendance` · `performance` · `feedback` · `announcements` · `scheduler` · `dashboard` · `reports` · `notifications` · `files` · `legal`
 

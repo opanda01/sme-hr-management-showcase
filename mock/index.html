@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kobik HR — clickable mock</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;text-align:center;padding:24px 16px}
+  h1{font-size:20px;margin:0 0 4px}p{margin:0 0 16px;color:#94a3b8;font-size:14px}
+  nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}
+  button{border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px}
+  button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:#fff}
+  img{max-width:100%;height:auto}
+  img.phone{width:340px}img.web{width:980px}
+</style>
+</head>
+<body>
+<h1>Kobik HR — clickable mock</h1>
+<p>Static screens captured from the running application with fictional demo data. Nothing here calls a server.</p>
+<nav id="roles" aria-label="Role"></nav>
+<nav id="screens" aria-label="Screen"></nav>
+<img id="view" alt="">
+<script>
+  const data = {
+    'Employee (mobile)': ['phone', [['Sign in','login'],['Today','employee-home'],['My shifts','employee-shifts'],['Swaps','employee-swaps'],['Leave','employee-leaves'],['Preferences','employee-preferences'],['Settings','employee-settings']]],
+    'Owner (mobile)': ['phone', [['Overview','owner-home'],['Approvals','owner-approvals'],['Staff','owner-personnel'],['Shifts','owner-shifts'],['Attendance','owner-attendance'],['QR session','owner-qr'],['Feed','owner-feed']]],
+    'Owner (web panel)': ['web', [['Overview','web-overview'],['Staff','web-personnel'],['Shifts','web-shifts'],['Leave','web-leaves'],['Schedule draft','web-scheduler-draft']]]
+  };
+  const $ = id => document.getElementById(id);
+  let role = Object.keys(data)[0], file = data[role][1][0][1];
+  function chips(el, items, isOn, pick) {
+    el.replaceChildren(...items.map(([label, value]) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.setAttribute('aria-pressed', isOn(value));
+      b.onclick = () => pick(value);
+      return b;
+    }));
+  }
+  function render() {
+    const [kind, screens] = data[role];
+    chips($('roles'), Object.keys(data).map(r => [r, r]), r => r === role, r => { role = r; file = data[r][1][0][1]; render(); });
+    chips($('screens'), screens, f => f === file, f => { file = f; render(); });
+    Object.assign($('view'), { src: '../assets/mockups/' + file + '.png', className: kind, alt: role + ' — ' + screens.find(s => s[1] === file)[0] });
+  }
+  render();
+</script>
+</body>
+</html>
